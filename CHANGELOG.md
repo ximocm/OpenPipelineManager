@@ -6,6 +6,8 @@ The format follows Keep a Changelog-style sections, and the project uses semanti
 
 ## Unreleased
 
+## 0.3.3 - 2026-12-02
+
 ### Added
 
 - Theme picker under View → Theme: a submenu with Light, Dark and Follow system radio options. The choice is saved between sessions, applies to every open window at once and follows desktop theme changes while on Follow system.
@@ -16,6 +18,8 @@ The format follows Keep a Changelog-style sections, and the project uses semanti
 
 - Marketplace catalog and installed tool listings load every readable definition even when one tool file is invalid: the broken entry is listed with its error instead of replacing the whole list.
 - Canvas card control: clicking a card now always moves that card and dragging empty space always pans. The drag gesture resolved the press of the previous interaction (GTK dispatches the drag controller before the click controller), which panned the canvas when grabbing cards, teleported the selected card while panning and started the wrong interaction when dragging a port. Each drag now resolves its own press, so port-to-port dependency arrows connect reliably.
+
+- Image viewer scales oversized images to fit the panel instead of showing them at native size with scrollbars; images smaller than the panel stay at 100%, centered.
 
 ## 0.3.2 - 2026-11-14
 

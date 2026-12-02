@@ -49,7 +49,8 @@ fn media_for(path: &Path) -> &'static str {
 }
 
 /// Página de visor para `path`: cabecera con la ruta + `gtk::Picture`
-/// dentro de un `ScrolledWindow` (A11: nunca `TabManager`).
+/// ajustada al área disponible, sin ampliar imágenes pequeñas (A11: nunca
+/// `TabManager`).
 pub fn build_page(path: &Path) -> gtk::Widget {
     let root = gtk::Box::new(gtk::Orientation::Vertical, 0);
     root.add_css_class("opm-image-viewer");
@@ -68,13 +69,20 @@ pub fn build_page(path: &Path) -> gtk::Widget {
 
     let body: gtk::Widget = if path.is_file() {
         let picture = gtk::Picture::for_filename(path);
-        picture.set_can_shrink(false);
+        // Ajuste al panel sin ampliar: `can_shrink` deja reducir el widget por
+        // debajo de su tamaño natural cuando la imagen es mayor que el área
+        // disponible y `ContentFit::Contain` repinta conservando la proporción.
+        // Una imagen más pequeña que el panel conserva su tamaño natural (1:1)
+        // y queda centrada en el espacio restante.
+        picture.set_can_shrink(true);
         picture.set_content_fit(gtk::ContentFit::Contain);
-        let scroll = gtk::ScrolledWindow::new();
-        scroll.set_child(Some(&picture));
-        scroll.set_policy(gtk::PolicyType::Automatic, gtk::PolicyType::Automatic);
-        scroll.set_vexpand(true);
-        scroll.upcast::<gtk::Widget>()
+        picture.set_halign(gtk::Align::Center);
+        picture.set_valign(gtk::Align::Center);
+        let frame = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        frame.set_hexpand(true);
+        frame.set_vexpand(true);
+        frame.append(&picture);
+        frame.upcast::<gtk::Widget>()
     } else {
         // Fichero borrado entre aperturas: aviso claro, sin imagen rota.
         let label = gtk::Label::new(Some(&format!(
@@ -148,5 +156,27 @@ mod tests {
         assert!(widget.parent().is_none(), "página suelta antes de empaquetar");
         let other = build_page(Path::new("Cargo.toml"));
         assert!(other.parent().is_none());
+    }
+
+    /// Ajuste del visor: la imagen se puede reducir para caber en el panel,
+    /// se repinta con proporción y nunca se amplía (requiere sesión gráfica).
+    #[test]
+    #[ignore = "requiere sesión gráfica GTK"]
+    fn pagina_de_visor_ajusta_la_imagen_al_panel() {
+        assert!(gtk::init().is_ok());
+        let page = build_page(Path::new("Cargo.toml"));
+        let root = page.downcast_ref::<gtk::Box>().expect("raíz vertical");
+        let frame = root
+            .last_child()
+            .and_then(|child| child.downcast::<gtk::Box>().ok())
+            .expect("cuerpo centrado");
+        let picture = frame
+            .first_child()
+            .and_then(|child| child.downcast::<gtk::Picture>().ok())
+            .expect("Picture en el cuerpo");
+        assert!(picture.can_shrink(), "la imagen debe poder reducirse");
+        assert_eq!(picture.content_fit(), gtk::ContentFit::Contain);
+        assert_eq!(picture.halign(), gtk::Align::Center);
+        assert_eq!(picture.valign(), gtk::Align::Center);
     }
 }
